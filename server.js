@@ -417,7 +417,7 @@ app.get('/api/health', (_request, response) => {
 async function startServer() {
   try {
     const databaseName = await checkDatabaseConnection();
-    console.log(`Connected to MySQL database: ${databaseName}`);
+    console.log(`Connected to PostgreSQL database: ${databaseName}`);
     const [settings] = await pool.execute("SELECT setting_key, setting_value FROM system_settings WHERE setting_key IN ('maintenance_mode','notifications_enabled')");
     const config = Object.fromEntries(settings.map((row) => [row.setting_key, row.setting_value]));
     app.locals.maintenanceMode = config.maintenance_mode === '1';
@@ -428,7 +428,7 @@ async function startServer() {
       console.log(`CampusHub is running at http://localhost:${port}`);
     });
   } catch (error) {
-    console.error(`Could not connect to MySQL: ${error.message}`);
+    console.error(`Could not connect to PostgreSQL: ${error.message}`);
     process.exitCode = 1;
   }
 }

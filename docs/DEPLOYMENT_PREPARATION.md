@@ -1,41 +1,52 @@
-# Deployment Preparation
+# Local Docker setup
 
-This document prepares a deployment; it does not deploy CampusHub. Obtain approval before publishing or connecting this project to a live school database.
+CampusHub runs in Docker with PostgreSQL. The first startup creates a new, blank schema and all application tables. It does not import `campushub.sql` or connect to XAMPP/MariaDB.
 
-## Local XAMPP run
-
-1. Start Apache/MySQL in XAMPP (CampusHub itself uses Node for HTTP).
-2. In PowerShell, from the project directory:
-
-   ```powershell
-   Copy-Item .env.example .env   # only if .env does not already exist
-   npm install
-   ```
-
-3. Edit `.env` with the local database connection and set a random session secret (at least 32 characters). Do not share `.env` or commit it.
-4. Run additive setup scripts only when preparing a database that needs those tables. Setup scripts preserve existing rows:
+1. Install Docker Desktop and start it.
+2. If `.env` does not exist, copy `.env.example` to `.env`. If it already exists, keep it and set `SESSION_SECRET` to a random value of at least 32 characters. Compose uses `PG_DB_USER`, `PG_DB_PASSWORD`, and `PG_DB_NAME` for PostgreSQL; local defaults work, but choose a private password before sharing the machine or deploying.
+3. From the project directory, run:
 
    ```powershell
-   npm run setup-phase9
-   npm run setup-phase10
+   docker compose up --build -d
+   docker compose logs -f app
    ```
 
-5. Run the application with `npm start`, then open `http://localhost:3000`.
-6. Run automated checks with `npm run test-phase11`. Database checks need the local XAMPP MySQL service running.
+4. When the logs report that CampusHub is running, create the first administrator in an interactive terminal:
 
-## Production checklist
+   ```powershell
+   docker compose exec app npm run create-admin
+   ```
 
-- Use a supported Node.js release and a production MySQL/MariaDB instance. Confirm the database name, schema version, backups, and restore plan before startup.
-- Set `NODE_ENV=production`, a long random `SESSION_SECRET`, and least-privilege database credentials in the host's secret manager or environment. Never place secrets in frontend files or source control.
-- Configure HTTPS before enabling camera use. Production cookies use the `secure` flag when `NODE_ENV=production`; configure trusted proxy behavior if TLS terminates at a reverse proxy.
-- Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and `DB_NAME`. Configure `MYSQLDUMP_PATH` and `MYSQL_PATH` if the host does not use XAMPP defaults.
-- Store `private/backups` on protected storage outside the public web root, restrict filesystem access, and define an off-host backup retention policy. Verify backups and practice restoration on an isolated database first.
-- Configure process supervision, log rotation, monitoring, firewall rules, database network access, and an HTTPS certificate. Review reverse proxy headers and request size limits.
-- The current sign-in rate limiter is in-memory and per application process; replace it with shared rate limiting before running multiple instances. The session store is also the default Express MemoryStore; configure a persistent production session store before deployment.
-- SameSite session cookies are enabled, but there is no dedicated CSRF token/origin validation middleware. Add and test a production CSRF defense before exposing state-changing routes to the public Internet.
-- Run `npm run test-phase11`, then perform browser checks with admin, teacher, and student accounts on desktop and mobile. Verify built-in and external cameras and HTTPS on the actual target host.
-- Do not deploy until the system owner approves the target host, database, credentials, backup, and release window.
+5. Open `http://localhost:3000`.
 
-## Backup and restore
+The PostgreSQL data is kept in the `campushub_pgdata` Docker volume and survives container recreation. The application initializes missing tables each time it starts. PostgreSQL is also exposed on `localhost:5432` for local database tools. Backups from the administrator panel use PostgreSQL `pg_dump` and `psql`.
 
-Create backups from the administrator **Backups** panel. The generated SQL and checksum manifest are stored under `private/backups`, which is excluded from Git and is not served by Express. Keep this directory access-controlled. The restore API requires an administrator, their current password, the exact `RESTORE <database>` phrase, and a browser confirmation. Test restoration only against an isolated database such as `campushub_test`; do not use the development or production database for destructive restore testing.
+To stop the services while keeping the database, run `docker compose down`. Do not remove the `campushub_pgdata` volume unless you intend to erase the database.
+
+## Before production
+
+- Set private database credentials and a long random `SESSION_SECRET` using a secrets manager or protected environment file.
+- Configure HTTPS, a persistent Express session store, shared rate limiting, CSRF protections, monitoring, firewall rules, and protected off-host backups.
+- Review the backup and restore process against an isolated PostgreSQL database before relying on it.
+- Do not use the development Compose password defaults for a network-accessible installation.
+
+## Deploy to Railway
+
+Railway deploys this project from its Git repository and automatically builds the root `Dockerfile`. Connect the repository to a Railway project; set the service root directory to `/` if Railway asks for it.
+
+1. Add a **PostgreSQL** service to the Railway project. It starts with its own new database. Do not import the old MySQL dump if you want to begin with an empty database.
+2. In the CampusHub service's **Variables**, add these values:
+
+   ```text
+   DATABASE_URL=${{Postgres.DATABASE_URL}}
+   SESSION_SECRET=<a long random secret, at least 32 characters>
+   APP_TIME_ZONE=Asia/Manila
+   ATTENDANCE_LATE_GRACE_MINUTES=15
+   ```
+
+   If your database service has a different name, replace `Postgres` in the reference with that service's exact name. Railway provides the app's `PORT` automatically. The container startup runs the database setup scripts against the blank database before starting the web app.
+3. Set the CampusHub service's healthcheck path to `/api/health`, then deploy. After deployment, generate a public domain in the service's **Settings → Networking**.
+4. Create the initial administrator from a terminal with the Railway CLI linked to the CampusHub service: `railway ssh -- npm run create-admin`. Use a strong unique password. Railway SSH requires a registered SSH key.
+5. If administrators will create database backups in CampusHub, attach a Railway Volume to the app at `/app/private/backups`. Without a volume, backup files in the container filesystem do not persist across deployments. Railway PostgreSQL manages its own data persistence separately.
+
+The deployment guide uses Railway dashboard settings instead of a `railway.toml` file: Railway currently marks Config as Code as deprecated and says new services cannot opt into it. See Railway's [PostgreSQL guide](https://docs.railway.com/databases/postgresql), [service guide](https://docs.railway.com/services), and [Config as Code notice](https://docs.railway.com/config-as-code).

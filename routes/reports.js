@@ -190,23 +190,23 @@ async function attendanceReport(pool, filters, user) {
     JOIN subjects sub ON sub.id = a.subject_id
     JOIN sections sec ON sec.id = a.section_id JOIN academic_years y ON y.id = ar.academic_year_id
     JOIN teachers t ON t.id = a.teacher_id JOIN users tu ON tu.id = t.user_id`;
-  const [items] = await pool.execute(`SELECT ar.id, DATE_FORMAT(ar.class_date, '%Y-%m-%d') AS classDate,
-    DATE_FORMAT(ar.scanned_at, '%Y-%m-%d %H:%i:%s') AS scannedAt,
+  const [items] = await pool.execute(`SELECT ar.id, to_char(ar.class_date, 'YYYY-MM-DD') AS classDate,
+    to_char(ar.scanned_at, 'YYYY-MM-DD HH24:MI:SS') AS scannedAt,
     s.student_number AS studentNumber, su.full_name AS studentName, sub.subject_name AS subjectName,
     sec.section_name AS sectionName, y.year_name AS academicYear, tu.full_name AS teacherName,
     ar.status, ar.scan_source AS source ${from} ${where} ORDER BY ar.class_date DESC, ar.scanned_at DESC LIMIT 5000`, params);
   const [summaryRows] = await pool.execute(`SELECT ar.status, COUNT(*) AS total ${from} ${where} GROUP BY ar.status`, params);
   const [byDate] = await pool.execute(`SELECT ar.class_date AS label, COUNT(*) AS total,
-    SUM(ar.status='present') AS present, SUM(ar.status='late') AS late ${from} ${where}
+    COUNT(*) FILTER (WHERE ar.status='present') AS present, COUNT(*) FILTER (WHERE ar.status='late') AS late ${from} ${where}
     GROUP BY ar.class_date ORDER BY ar.class_date DESC LIMIT 366`, params);
-  const [byMonth] = await pool.execute(`SELECT DATE_FORMAT(ar.class_date, '%Y-%m') AS label, COUNT(*) AS total,
-    SUM(ar.status='present') AS present, SUM(ar.status='late') AS late ${from} ${where}
-    GROUP BY DATE_FORMAT(ar.class_date, '%Y-%m') ORDER BY label DESC LIMIT 120`, params);
+  const [byMonth] = await pool.execute(`SELECT to_char(ar.class_date, 'YYYY-MM') AS label, COUNT(*) AS total,
+    COUNT(*) FILTER (WHERE ar.status='present') AS present, COUNT(*) FILTER (WHERE ar.status='late') AS late ${from} ${where}
+    GROUP BY to_char(ar.class_date, 'YYYY-MM') ORDER BY label DESC LIMIT 120`, params);
   const [bySubject] = await pool.execute(`SELECT sub.subject_name AS label, COUNT(*) AS total,
-    SUM(ar.status='present') AS present, SUM(ar.status='late') AS late ${from} ${where}
+    COUNT(*) FILTER (WHERE ar.status='present') AS present, COUNT(*) FILTER (WHERE ar.status='late') AS late ${from} ${where}
     GROUP BY sub.id, sub.subject_name ORDER BY sub.subject_name`, params);
   const [bySection] = await pool.execute(`SELECT CONCAT(y.year_name, ' · ', sec.section_name) AS label, COUNT(*) AS total,
-    SUM(ar.status='present') AS present, SUM(ar.status='late') AS late ${from} ${where}
+    COUNT(*) FILTER (WHERE ar.status='present') AS present, COUNT(*) FILTER (WHERE ar.status='late') AS late ${from} ${where}
     GROUP BY y.id, y.year_name, sec.id, sec.section_name ORDER BY y.year_name DESC, sec.section_name`, params);
   const summary = { present: 0, late: 0, absent: null };
   for (const row of summaryRows) summary[row.status] = Number(row.total);
@@ -224,7 +224,7 @@ async function enrollmentReport(pool, filters, user) {
     LEFT JOIN subjects sub ON sub.id = a.subject_id`;
   const [items] = await pool.execute(`SELECT e.id, s.student_number AS studentNumber, su.full_name AS studentName,
     sec.section_name AS sectionName, y.year_name AS academicYear, e.status, e.enrolled_at AS enrolledAt,
-    GROUP_CONCAT(DISTINCT sub.subject_name ORDER BY sub.subject_name SEPARATOR ', ') AS subjects ${from} ${where}
+    STRING_AGG(DISTINCT sub.subject_name, ', ' ORDER BY sub.subject_name) AS subjects ${from} ${where}
     GROUP BY e.id, s.student_number, su.full_name, sec.section_name, y.year_name, e.status, e.enrolled_at
     ORDER BY y.start_date DESC, sec.section_name, su.full_name LIMIT 5000`, params);
   const [byYear] = await pool.execute(`SELECT y.year_name AS label, COUNT(DISTINCT IF(e.status='enrolled', e.student_id, NULL)) AS enrolled,

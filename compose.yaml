@@ -1,0 +1,43 @@
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-development}
+      PORT: 3000
+      DB_HOST: postgres
+      DB_PORT: 5432
+      DB_NAME: ${PG_DB_NAME:-campushub}
+      DB_USER: ${PG_DB_USER:-campushub}
+      DB_PASSWORD: ${PG_DB_PASSWORD:-campushub_local}
+      SESSION_SECRET: ${SESSION_SECRET:-local-development-session-secret-change-me}
+      APP_TIME_ZONE: ${APP_TIME_ZONE:-Asia/Manila}
+      ATTENDANCE_LATE_GRACE_MINUTES: ${ATTENDANCE_LATE_GRACE_MINUTES:-15}
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - campushub_backups:/app/private/backups
+
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${PG_DB_NAME:-campushub}
+      POSTGRES_USER: ${PG_DB_USER:-campushub}
+      POSTGRES_PASSWORD: ${PG_DB_PASSWORD:-campushub_local}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - campushub_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PG_DB_USER:-campushub} -d ${PG_DB_NAME:-campushub}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  campushub_pgdata:
+  campushub_backups:
