@@ -1,0 +1,37 @@
+{
+  "name": "campushub",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A simple academic information system for a local school environment.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "check-db": "node scripts/check-db.js",
+    "setup-auth": "node scripts/setup-auth.js",
+    "create-admin": "node scripts/create-admin.js",
+    "setup-people": "node scripts/setup-people.js",
+    "setup-academic": "node scripts/setup-academic.js",
+    "setup-phase5": "node scripts/setup-phase5.js",
+    "test-phase5": "node scripts/test-phase5.js",
+    "setup-phase6": "node scripts/setup-phase6.js",
+    "test-phase6": "node scripts/test-phase6.js",
+    "test-phase7-camera": "node scripts/test-phase7-camera.js",
+    "test-phase8": "node scripts/test-phase8.js",
+    "setup-phase9": "node scripts/setup-phase9.js",
+    "test-phase9": "node scripts/test-phase9.js",
+    "setup-phase10": "node scripts/setup-phase10.js",
+    "test-phase10": "node scripts/test-phase10.js",
+    "test-phase11": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/test-phase11.ps1"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.2",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "express-session": "^1.18.2",
+    "fflate": "^0.8.4",
+    "html5-qrcode": "^2.3.9",
+    "mysql2": "^3.14.1",
+    "pdfkit": "^0.21.0",
+    "qrcode": "^1.5.4"
+  }
+}

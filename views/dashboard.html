@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#10295b">
+  <link rel="icon" type="image/webp" href="/images/omsu-logo.webp?v=1">
+  <title>Dashboard | CampusHub</title>
+  <style>
+    :root { font-family: "Segoe UI", Arial, sans-serif; color: #172b4d; background: #f5f8ff; }
+    * { box-sizing: border-box; }
+    body { min-height: 100vh; margin: 0; }
+    header { height: 68px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 28px; background: #fff; border-bottom: 1px solid #e5eaf3; }
+    .brand { color: #155eef; font-size: 1.15rem; font-weight: 750; text-decoration: none; }
+    .brand-block { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .institution-name { color: #667085; font-size: .78rem; }
+    .brand-logo { width: 44px; height: 44px; flex: 0 0 auto; object-fit: contain; }
+    .account { display: flex; align-items: center; gap: 16px; color: #52627a; font-size: .92rem; }
+    .notification-center { position: relative; }
+    .notification-bell { position: relative; min-width: 42px; padding: 8px 10px; border: 1px solid #d0d9e8; border-radius: 9px; background: #fff; color: #172b4d; font-size: 1rem; }
+    .notification-count { position: absolute; top: -7px; right: -7px; min-width: 19px; padding: 2px 5px; border-radius: 20px; background: #d92d20; color: #fff; font-size: .68rem; font-weight: 700; }
+    .notification-count:empty { display: none; }
+    .notification-panel { position: absolute; z-index: 20; top: calc(100% + 10px); right: 0; width: min(390px, calc(100vw - 28px)); max-height: min(70vh, 600px); overflow: auto; padding: 14px; border: 1px solid #dbe3f0; border-radius: 12px; background: #fff; box-shadow: 0 16px 40px #193b7426; }
+    .notification-panel[hidden] { display: none; }
+    .notification-panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #edf0f5; }
+    .notification-panel-head h2 { margin: 0; font-size: 1rem; }
+    .notification-panel-head button, .notification-more { padding: 7px 9px; border: 1px solid #d0d9e8; border-radius: 7px; background: #fff; color: #155eef; font-size: .8rem; }
+    .notification-list { display: grid; gap: 7px; padding: 10px 0; }
+    .notification-entry { width: 100%; padding: 11px; border: 1px solid #e7ecf4; border-radius: 8px; background: #fff; text-align: left; color: #344054; }
+    .notification-entry.unread { border-left: 3px solid #155eef; background: #f5f8ff; }
+    .notification-entry strong, .notification-entry span, .notification-entry small { display: block; }
+    .notification-entry span { margin-top: 4px; font-size: .86rem; }
+    .notification-entry small { margin-top: 7px; color: #667085; }
+    .notification-empty { padding: 18px 8px; color: #667085; text-align: center; font-size: .9rem; }
+    button, input, textarea { font: inherit; }
+    button { cursor: pointer; }
+    .sign-out, .secondary { padding: 9px 14px; border: 1px solid #d0d9e8; border-radius: 8px; background: #fff; color: #344054; }
+    .layout { width: min(100% - 48px, 1180px); margin: 32px auto; display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 28px; }
+    .nav-toggle { display: none; }
+    .sidebar { display: flex; flex-direction: column; gap: 7px; }
+    .nav-button { width: 100%; padding: 11px 13px; text-align: left; color: #475467; border: 0; border-radius: 8px; background: transparent; }
+    .nav-button:hover, .nav-button.active { background: #eaf1ff; color: #155eef; }
+    main { min-width: 0; }
+    .page-header { min-height: 67px; margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .eyebrow { margin: 0 0 5px; color: #155eef; font-size: .78rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    h1 { margin: 0; font-size: clamp(1.7rem, 4vw, 2.2rem); }
+    .notice { min-height: 1.4em; color: #475467; font-size: .92rem; }
+    .notice.error { color: #b42318; }
+    .panel { overflow: hidden; border: 1px solid #e3eaf6; border-radius: 12px; background: #fff; box-shadow: 0 8px 24px #193b7408; }
+    .toolbar { padding: 18px; display: flex; align-items: end; justify-content: space-between; gap: 14px; border-bottom: 1px solid #edf0f5; }
+    .filters { display: flex; flex: 1; flex-wrap: wrap; align-items: end; gap: 12px; }
+    .search { width: min(100%, 340px); }
+    .filters .search { width: min(100%, 220px); }
+    label { display: block; margin-bottom: 6px; color: #344054; font-size: .88rem; font-weight: 600; }
+    input, textarea { width: 100%; padding: 10px 11px; border: 1px solid #cfd8e6; border-radius: 8px; color: #172b4d; background: #fff; }
+    input:focus, textarea:focus { border-color: #155eef; outline: 3px solid #155eef20; }
+    .primary { padding: 10px 15px; border: 0; border-radius: 8px; background: #155eef; color: #fff; font-weight: 650; white-space: nowrap; }
+    .primary:hover { background: #104bc4; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+    th, td { padding: 13px 16px; text-align: left; border-bottom: 1px solid #edf0f5; }
+    th { color: #667085; background: #fafbfe; font-size: .78rem; letter-spacing: .04em; text-transform: uppercase; }
+    td { color: #344054; font-size: .91rem; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .actions { display: flex; gap: 7px; }
+    .actions button { padding: 6px 9px; border: 1px solid #d0d9e8; border-radius: 7px; background: #fff; color: #344054; font-size: .82rem; }
+    .actions button:hover { border-color: #155eef; color: #155eef; }
+    .status-active { color: #067647; }
+    .status-inactive { color: #b42318; }
+    .empty { padding: 30px; text-align: center; color: #667085; }
+    .profile-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+    .profile-card { padding: 20px; border: 1px solid #e3eaf6; border-radius: 12px; background: #fff; }
+    .profile-card h2 { margin: 0 0 18px; font-size: 1.05rem; }
+    .profile-card dl { margin: 0; }
+    .profile-card dt { margin-top: 13px; color: #667085; font-size: .82rem; }
+    .profile-card dd { margin: 3px 0 0; overflow-wrap: anywhere; }
+    dialog { width: min(100% - 32px, 560px); max-height: 90vh; padding: 0; border: 0; border-radius: 14px; box-shadow: 0 20px 60px #172b4d40; }
+    dialog::backdrop { background: #172b4d66; }
+    .dialog-body { padding: 24px; }
+    .dialog-body h2 { margin: 0 0 18px; }
+    .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .field.full { grid-column: 1 / -1; }
+    .dialog-actions { display: flex; justify-content: end; gap: 10px; margin-top: 22px; }
+    .detail-list { display: grid; grid-template-columns: minmax(125px, .7fr) 1.3fr; gap: 12px; }
+    .detail-list dt { color: #667085; }
+    .detail-list dd { margin: 0; overflow-wrap: anywhere; }
+    .student-id-card { width: min(100%, 520px); margin: 0 auto; padding: 26px; text-align: center; border: 1px solid #d7e3f6; border-top: 8px solid #155eef; border-radius: 14px; background: #fff; box-shadow: 0 12px 28px #193b7410; }
+    .student-id-card h2 { margin: 8px 0; }
+    .student-id-card > p:not(.eyebrow):not(.notice) { color: #475467; }
+    .student-id-card img { display: block; max-width: 100%; height: auto; margin: 14px auto; }
+    .student-qr-placeholder { width: 230px; min-height: 120px; margin: 18px auto; display: grid; place-items: center; padding: 16px; border: 1px dashed #b9c9e3; border-radius: 10px; color: #667085; font-size: .9rem; }
+    .student-id-actions { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+    .student-id-actions a { display: inline-block; padding: 10px 15px; border-radius: 8px; color: #fff; text-decoration: none; font-weight: 650; }
+    .scanner-panel { max-width: 650px; margin: 18px auto; padding: 20px; }
+    .scanner-panel label { margin-top: 18px; }
+    .qr-reader { max-width: 460px; margin: 18px auto; }
+    .scan-result { min-height: 28px; margin-top: 18px; padding: 12px; border-radius: 8px; background: #f5f8ff; }
+    .scan-result.success { color: #067647; background: #ecfdf3; }
+    .scan-result.error { color: #b42318; background: #fef3f2; }
+    .attendance-station { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(270px, .85fr); gap: 18px; align-items: start; }
+    .camera-panel, .result-panel, .usb-panel, .recent-attendance { padding: 18px; }
+    .camera-head { display: grid; grid-template-columns: auto minmax(150px, 1fr); align-items: end; gap: 10px 14px; }
+    .camera-head label { margin: 0; }
+    .camera-head select, .attendance-side input { width: 100%; min-width: 0; padding: 10px 11px; border: 1px solid #cfd8e6; border-radius: 8px; color: #172b4d; background: #fff; font: inherit; }
+    .camera-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 8px; }
+    .camera-actions button { padding: 9px 12px; }
+    .scanner-status { min-height: 24px; margin: 12px 0; color: #475467; font-size: .9rem; }
+    .scanner-status.active { color: #067647; font-weight: 650; }
+    .scanner-status.error { color: #b42318; }
+    #qr-reader { width: 100%; min-height: 320px; overflow: hidden; border: 1px solid #e3eaf6; border-radius: 10px; background: #101828; }
+    #qr-reader video { width: 100% !important; min-height: 300px; max-height: 520px; object-fit: cover; }
+    #qr-reader__dashboard_section_csr button { margin: 6px; }
+    .attendance-side { display: grid; gap: 16px; }
+    .result-panel h2, .usb-panel h2, .recent-attendance h2 { margin: 0 0 12px; font-size: 1.05rem; }
+    .result-panel h3 { margin: 20px 0 6px; color: #667085; font-size: .83rem; text-transform: uppercase; letter-spacing: .04em; }
+    .last-scan { min-height: 48px; margin: 0; line-height: 1.55; overflow-wrap: anywhere; }
+    .usb-panel label { font-size: .82rem; line-height: 1.4; }
+    .recent-attendance { margin-top: 18px; }
+    .recent-attendance .table-wrap { max-height: 270px; }
+    .scanner-toolbar label { margin: 0; }
+    .scanner-toolbar select { min-width: min(560px, 75vw); padding: 10px; border: 1px solid #cfd8e6; border-radius: 8px; background: #fff; color: #172b4d; }
+    .analytics-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+    .metric-card { min-width: 0; padding: 16px; border: 1px solid #e3eaf6; border-radius: 12px; background: #fff; box-shadow: 0 6px 18px #193b7408; }
+    .metric-card p { margin: 0 0 9px; color: #667085; font-size: .82rem; font-weight: 600; }
+    .metric-card strong { display: block; color: #172b4d; font-size: clamp(1.35rem, 3vw, 1.9rem); }
+    .metric-card small { display: block; margin-top: 5px; color: #667085; }
+    .report-chart-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 18px; }
+    .report-chart-panel { min-width: 0; padding: 16px; }
+    .report-chart-panel h2, .report-group-heading { margin: 0 0 12px; font-size: 1rem; }
+    .report-chart { display: block; width: 100%; min-height: 190px; }
+    .reports-layout { display: grid; gap: 14px; }
+    .report-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .report-tabs .nav-button { width: auto; border: 1px solid #e3eaf6; background: #fff; }
+    .report-filters { padding: 16px; }
+    .report-filter-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 12px; }
+    .report-filter select, .report-filter input { width: 100%; padding: 9px 10px; border: 1px solid #cfd8e6; border-radius: 8px; background: #fff; color: #172b4d; font: inherit; }
+    .report-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 15px; }
+    .report-controls button { padding: 9px 12px; }
+    .report-output { display: grid; gap: 12px; }
+    .report-summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .report-search { width: min(100%, 340px); }
+    .report-group-heading { margin: 12px 0 0; }
+    .report-group-table, .report-table { width: 100%; }
+    @media print {
+      header, .sidebar, .page-header, .report-tabs, .report-filters, .report-search, .report-controls, .toolbar { display: none !important; }
+      .layout { display: block; width: 100%; margin: 0; }
+      .table-wrap { overflow: visible; }
+      table { white-space: normal; font-size: 9pt; }
+      th, td { padding: 6px; }
+      .panel { box-shadow: none; border-color: #bbb; }
+    }
+    @media (max-width: 900px) { .attendance-station { grid-template-columns: 1fr; } .attendance-side { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 760px) { .analytics-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .report-chart-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 600px) { .attendance-side { grid-template-columns: 1fr; } .camera-head { grid-template-columns: 1fr; } .camera-actions { grid-column: auto; } #qr-reader { min-height: 230px; } #qr-reader video { min-height: 220px; } .scanner-toolbar select { min-width: 100%; } }
+    @media print {
+      body { background: #fff; }
+      header, .sidebar, .page-header, #page-content > :not(.student-id-card), .student-id-actions, .student-id-card .notice { display: none !important; }
+      .layout { display: block; width: 100%; margin: 0; }
+      .student-id-card { width: 85mm; min-height: 54mm; margin: 20mm auto; box-shadow: none; break-inside: avoid; }
+      .student-id-card .student-qr-placeholder { border: 0; }
+    }
+    @media (max-width: 760px) {
+      header { height: auto; min-height: 64px; padding: 12px 16px; }
+      .layout { width: min(100% - 32px, 1180px); margin: 22px auto; grid-template-columns: 1fr; gap: 16px; }
+      .sidebar { flex-direction: row; overflow-x: auto; }
+      .nav-button { width: auto; white-space: nowrap; }
+      .page-header { align-items: start; }
+    }
+    @media (max-width: 520px) {
+      .account { gap: 8px; font-size: .78rem; }
+      .toolbar { align-items: stretch; flex-direction: column; }
+      .filters { flex-direction: column; align-items: stretch; }
+      .filters .search { width: 100%; }
+      .search { width: 100%; }
+      .form-grid { grid-template-columns: 1fr; }
+      .field.full { grid-column: auto; }
+    }
+  </style>
+  <link rel="stylesheet" href="/campushub.css?v=1">
+</head>
+<body>
+  <header>
+    <div class="brand-block"><img class="brand-logo" src="/images/omsu-logo.webp?v=1" width="44" height="44" alt="Occidental Mindoro State University seal" fetchpriority="high"><div><a class="brand" id="brand-name" href="/">CampusHub</a><span class="institution-name" id="institution-name">Occidental Mindoro State University</span></div></div>
+    <div class="account"><div class="notification-center"><button class="notification-bell" id="notification-bell" type="button" aria-label="Notifications" aria-expanded="false" aria-controls="notification-panel">&#128276;<span class="notification-count" id="notification-count"></span></button><section class="notification-panel" id="notification-panel" aria-label="Notifications" hidden><div class="notification-panel-head"><h2>Notifications</h2><button id="notification-read-all" type="button">Mark all read</button></div><div class="notification-list" id="notification-list"></div><button class="notification-more" id="notification-more" type="button" hidden>Load older</button></section></div><span id="user-info">Loading account…</span><button class="sign-out" id="logout" type="button">Sign out</button></div>
+  </header>
+  <div class="layout">
+    <button class="nav-toggle secondary" id="nav-toggle" type="button" aria-expanded="false" aria-controls="dashboard-nav">☰ Menu</button>
+    <nav class="sidebar" id="dashboard-nav" aria-label="Dashboard navigation"></nav>
+    <main>
+      <div class="page-header">
+        <div><p class="eyebrow" id="role-label">Dashboard</p><h1 id="page-title">Loading…</h1></div>
+        <p class="notice" id="notice" role="status" aria-live="polite"></p>
+      </div>
+      <div id="page-content"></div>
+    </main>
+  </div>
+  <dialog id="record-dialog"><div class="dialog-body" id="dialog-content"></div></dialog>
+  <script src="/camera-controller.js?v=1" defer></script>
+  <script src="/dashboard.js?v=1" defer></script>
+</body>
+</html>
