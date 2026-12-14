@@ -19,6 +19,10 @@ app.locals.maintenanceMode = false;
 const port = Number(process.env.PORT) || 3000;
 const sessionSecret = process.env.SESSION_SECRET;
 
+// Railway terminates HTTPS at its proxy and forwards HTTP to the container.
+// Trust the single proxy hop so secure session cookies work in production.
+if (process.env.NODE_ENV === 'production') app.set('trust proxy', 1);
+
 if (!sessionSecret || sessionSecret.length < 32) {
   throw new Error('Set SESSION_SECRET to a random value with at least 32 characters in .env.');
 }
